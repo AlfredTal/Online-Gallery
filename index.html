@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Online Gallery</title>
 <style>
-  /* ============================== Design tokens ============================== */
   :root {
     --bg: #0a0c13;
     --bg-2: #10141f;
@@ -43,8 +42,6 @@
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
   }
-  /* Slow drifting glow behind everything — fixed + blurred, so it costs
-     nothing while scrolling and never triggers layout. */
   body::before {
     content: ""; position: fixed; inset: -18vh -8vw; z-index: -1; pointer-events: none;
     background:
@@ -60,14 +57,11 @@
   body.scroll-locked { overflow: hidden; }
   .hidden { display: none !important; }
 
-  /* ========================= Made-by credit watermark ======================= */
-  /* Top-left, 70% transparent, never intercepts pointer events and sits below
-     every overlay (modals 30/70, lightbox 50, loading 60). */
   .made-by {
     position: fixed; top: 12px; left: 14px; z-index: 5;
     font-size: .78rem; font-weight: 700; letter-spacing: .05em;
     color: #eaf0ff;
-    opacity: .3;                                  /* 70% transparent */
+    opacity: .3;
     pointer-events: none;
     user-select: none; -webkit-user-select: none;
     text-shadow: 0 1px 8px rgba(0,0,0,.65);
@@ -78,7 +72,6 @@
     to   { opacity: .3; transform: none; }
   }
 
-  /* ============================= Shared keyframes =========================== */
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   @keyframes popIn {
     from { opacity: 0; transform: translateY(14px) scale(.965); }
@@ -107,7 +100,6 @@
     50%      { box-shadow: 0 0 0 10px rgba(110,168,254,0); }
   }
 
-  /* ============================ Entry Notice Modal ========================== */
   .backdrop {
     position: fixed; inset: 0; background: rgba(4,6,12,.8);
     -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
@@ -131,7 +123,6 @@
     animation: riseIn .28s var(--ease) backwards;
   }
 
-  /* ========================= Tactile button animation ======================= */
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   button, .btn {
     position: relative;
@@ -185,7 +176,6 @@
     box-shadow: none; filter: none;
   }
 
-  /* ========================= Full-screen loading overlay ==================== */
   .loading-screen {
     position: fixed; inset: 0;
     background: rgba(10, 12, 19, .86);
@@ -206,7 +196,6 @@
     animation: riseIn .3s var(--ease) backwards;
   }
 
-  /* ============================== Landing view ============================== */
   #landing { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; }
   #landing h1 {
     font-size: clamp(2rem, 6vw, 2.7rem); margin-bottom: 12px; letter-spacing: -.02em;
@@ -223,7 +212,6 @@
   }
   #landing .row { animation: riseIn .65s var(--ease) .12s backwards; }
 
-  /* ================================== Auth ================================== */
   .card {
     background: linear-gradient(180deg, rgba(27,33,50,.92), rgba(20,25,38,.92));
     border: 1px solid var(--border);
@@ -252,7 +240,6 @@
   }
   .pw-toggle:hover { color: var(--ink); background-color: #2c3448; transform: none; box-shadow: none; }
 
-  /* ============================= Gallery workspace ========================== */
   .wrap { max-width: 1040px; margin: 0 auto; padding: 46px 16px 64px; }
   .topbar {
     display: flex; justify-content: space-between; align-items: center;
@@ -269,7 +256,6 @@
     color: #dbeafe;
   }
 
-  /* ========================== Filter tabs + counter ========================= */
   .filters {
     display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
     margin: 0 0 16px;
@@ -295,7 +281,6 @@
   }
   .counter.bump { animation: bump .34s var(--ease); }
 
-  /* ============================ Upload progress ============================= */
   .upload-panel {
     background: #0e1119; border: 1px solid var(--border);
     border-radius: 12px; padding: 12px; margin-bottom: 16px;
@@ -330,7 +315,6 @@
     animation: sheen 1.4s linear infinite;
   }
 
-  /* ================================ Tile grid =============================== */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
   .tile {
     background: linear-gradient(180deg, var(--card-2), var(--card));
@@ -374,7 +358,6 @@
   .tile-name { font-size: .82rem; color: var(--muted); word-break: break-all; }
   .tile-date { font-size: .74rem; color: #6b7280; word-break: break-word; }
 
-  /* ============================ Empty gallery card ========================== */
   .empty-card {
     border: 1px dashed var(--border); border-radius: 16px;
     background: #0e1119; padding: 34px 20px; text-align: center;
@@ -384,7 +367,6 @@
   .empty-card p { color: var(--muted); font-size: .9rem; line-height: 1.55; margin-bottom: 16px; }
   .empty-card p:last-child { margin-bottom: 0; }
 
-  /* ============================= Viewer lightbox ============================ */
   .viewer {
     position: fixed; inset: 0; background: rgba(6, 7, 11, .94);
     -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
@@ -429,14 +411,12 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* ========================= Accessibility: less motion ==================== */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: .001ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: .001ms !important;
     }
-    /* the spinner is a status indicator, so keep it turning, just slower */
     .spinner {
       animation-duration: 1.4s !important;
       animation-iteration-count: infinite !important;
@@ -446,16 +426,13 @@
 </head>
 <body>
 
-<!-- Made-by credit: top-left, 70% transparent, click-through, below overlays -->
 <div class="made-by" id="madeBy">Made by AlfredTal</div>
 
-<!-- Full-Screen Loading Overlay -->
 <div class="loading-screen hidden" id="loadingScreen">
   <div class="spinner"></div>
   <div class="loading-text" id="loadingText">Signing in...</div>
 </div>
 
-<!-- 1. Entry Notice Modal -->
 <div class="backdrop" id="noticeModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
     <h2 id="noticeTitle">Storage Notice</h2>
@@ -470,7 +447,6 @@
   </div>
 </div>
 
-<!-- 2. Center Landing -->
 <section id="landing" class="hidden">
   <div>
     <h1>Online Gallery</h1>
@@ -482,7 +458,6 @@
   </div>
 </section>
 
-<!-- 3. Create Account / Sign In -->
 <section id="authView" class="hidden">
   <div class="card">
     <h2 id="authTitle" style="margin-bottom:12px;">Create Gallery</h2>
@@ -501,7 +476,6 @@
   </div>
 </section>
 
-<!-- 4. Gallery Workspace -->
 <section id="galleryView" class="hidden">
   <div class="wrap">
     <div class="topbar">
@@ -518,7 +492,6 @@
       </div>
     </div>
 
-    <!-- Filter Tabs + Live Item Counter -->
     <div class="filters" id="filterBar" role="tablist" aria-label="Filter gallery items">
       <button class="tab active" type="button" role="tab" aria-selected="true" data-filter="all">All</button>
       <button class="tab" type="button" role="tab" aria-selected="false" data-filter="photos">Photos</button>
@@ -526,7 +499,6 @@
       <span class="counter" id="itemCounter" aria-live="polite">0 items</span>
     </div>
 
-    <!-- Upload Progress Panel -->
     <div class="upload-panel hidden" id="uploadPanel">
       <div class="warn-notice hidden" id="uploadNotice" role="status"></div>
       <div class="progress-meta">
@@ -543,7 +515,6 @@
 
     <div class="grid" id="mediaGrid"></div>
 
-    <!-- Empty Gallery Card -->
     <div class="empty-card hidden" id="emptyCard">
       <h3 id="emptyTitle">Your gallery is empty</h3>
       <p id="emptyText">Upload photos or videos to see them here.</p>
@@ -552,7 +523,6 @@
   </div>
 </section>
 
-<!-- 5. Delete Confirmation Modal -->
 <div class="backdrop hidden" id="deleteModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
     <h2 id="deleteTitle">Delete this file?</h2>
@@ -564,7 +534,6 @@
   </div>
 </div>
 
-<!-- 6. Photo / Video Viewer -->
 <div class="viewer hidden" id="viewerModal">
   <div class="viewer-bar">
     <div>
@@ -584,7 +553,6 @@
     <video id="viewerVideo" class="hidden" controls playsinline preload="metadata"></video>
   </div>
 
-  <!-- Photo Zoom Controls -->
   <div class="viewer-controls hidden" id="photoControls">
     <button class="ghost" id="zoomOutBtn" type="button">Zoom Out (-)</button>
     <span class="zoom-readout" id="zoomLabel">100%</span>
@@ -592,7 +560,6 @@
     <button class="ghost" id="zoomResetBtn" type="button">Reset</button>
   </div>
 
-  <!-- Video Playback & Speed Controls -->
   <div class="viewer-controls hidden" id="videoControls">
     <button id="playPauseBtn" type="button">Pause</button>
     <button class="ghost speed-btn" data-speed="0.5" type="button">0.5x</button>
@@ -604,15 +571,8 @@
 </div>
 
 <script>
-/* ------------------------------------------------------------------
-   Endpoint (unchanged Google Apps Script deployment /exec URL)
------------------------------------------------------------------- */
 const API_URL = 'https://script.google.com/macros/s/AKfycbyORZyijjtycWhyzMLL1ZSgprd66QuFS4fd-cU6vU-WIkbmr27xXSrWY6T0tCEMCqlx/exec';
 
-/* ------------------------------------------------------------------
-   Constants: per-request timeouts (ms) — uploads are never truncated
-   or re-encoded, so large videos need a generous server window.
------------------------------------------------------------------- */
 const AUTH_TIMEOUT_MS = 45000;
 const LIST_TIMEOUT_MS = 60000;
 const DELETE_TIMEOUT_MS = 120000;
@@ -620,18 +580,14 @@ const PHOTO_UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
 const VIDEO_UPLOAD_TIMEOUT_MS = 20 * 60 * 1000;
 const STORAGE_FULL_MSG = 'Cloud Storage full, try again later';
 
-/* ------------------------------------------------------------------
-   App state
------------------------------------------------------------------- */
 let session = null;
-let mode = 'register';          // auth mode: 'register' | 'login'
-let filterMode = 'all';         // 'all' | 'photos' | 'videos'
-let allFiles = [];              // everything the server returned
-let visibleFiles = [];          // current filtered view (drives the lightbox)
+let mode = 'register';
+let filterMode = 'all';
+let allFiles = [];
+let visibleFiles = [];
 let viewerIndex = -1;
 let pendingDelete = null;
 
-/* Photo zoom / pan state */
 let zoomScale = 1;
 let panX = 0;
 let panY = 0;
@@ -639,7 +595,6 @@ let isDragging = false;
 let dragStartX = 0;
 let dragStartY = 0;
 
-/* Gesture state */
 const pointers = new Map();
 let pinchStartDist = 0;
 let pinchStartZoom = 1;
@@ -652,7 +607,6 @@ let lastTapY = 0;
 
 const $ = id => document.getElementById(id);
 
-/* Body scroll lock while any overlay/modal/lightbox is on screen */
 const OVERLAY_IDS = ['noticeModal', 'deleteModal', 'viewerModal', 'loadingScreen'];
 
 function syncScrollLock() {
@@ -671,7 +625,6 @@ function setLoading(text) {
   show('loadingScreen');
 }
 
-/* Visual click pulse on buttons & labels */
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest('button, .btn');
   if (!el) return;
@@ -679,10 +632,6 @@ document.addEventListener('pointerdown', e => {
   setTimeout(() => el.classList.remove('pressed'), 160);
 });
 
-/* ------------------------------------------------------------------
-   Transport layer: XHR so we get upload progress + real timeouts and
-   can distinguish JSON from non-JSON (HTML error page / redirect).
------------------------------------------------------------------- */
 function apiError(message, code) {
   const err = new Error(message);
   err.code = code || 'REQUEST_FAILED';
@@ -750,7 +699,6 @@ function postApi(payload, opts) {
   return request(payload, opts);
 }
 
-/* Human-readable, non-leaking error text */
 function friendlyError(err, fallback) {
   const code = err && err.code;
   if (code === 'TIMEOUT') {
@@ -769,14 +717,10 @@ function friendlyError(err, fallback) {
   return fallback || 'Something went wrong. Please try again.';
 }
 
-/* ------------------------------------------------------------------
-   Small helpers
------------------------------------------------------------------- */
 function isVideoFile(f) {
   return String((f && f.mimeType) || '').startsWith('video/');
 }
 
-/* Only http(s) URLs are ever assigned to src/href (blocks javascript: data:) */
 function safeUrl(value) {
   if (typeof value !== 'string' || !value) return '';
   try {
@@ -815,9 +759,6 @@ function setBanner(msg, isInfo = false) {
   el.className = isInfo ? 'banner info' : 'banner';
 }
 
-/* ------------------------------------------------------------------
-   Entry notice + auth
------------------------------------------------------------------- */
 $('learnMoreBtn').onclick = () => $('learnMoreBox').classList.toggle('hidden');
 $('continueBtn').onclick = () => { hide('noticeModal'); show('landing'); };
 
@@ -837,7 +778,6 @@ $('openRegisterBtn').onclick = () => openAuth('register');
 $('openLoginBtn').onclick = () => openAuth('login');
 $('authBack').onclick = () => { hide('authView'); show('landing'); };
 
-/* Password show / hide toggle */
 $('pwToggle').onclick = () => {
   const input = $('authPass');
   const btn = $('pwToggle');
@@ -854,7 +794,6 @@ function showAuthError(message) {
   errEl.classList.remove('hidden');
 }
 
-/* Enter-key submission is handled by the form's submit event */
 $('authForm').addEventListener('submit', async (e) => {
   e.preventDefault();
 
@@ -888,9 +827,6 @@ $('authForm').addEventListener('submit', async (e) => {
   }
 });
 
-/* ------------------------------------------------------------------
-   Gallery loading / filtering / rendering
------------------------------------------------------------------- */
 async function loadFiles(preserveBanner = false) {
   if (!preserveBanner) setBanner('');
   let data;
@@ -923,7 +859,6 @@ function updateCounter() {
   bumpCounter();
 }
 
-/* Replay the counter pop animation without touching its text */
 function bumpCounter() {
   const el = $('itemCounter');
   if (!el) return;
@@ -984,15 +919,12 @@ function renderGallery() {
   updateCounter();
 }
 
-/* Tiles are built with DOM APIs + textContent: API strings are never
-   parsed as HTML, which closes the stored-XSS hole of the old template. */
 function buildTile(file, index) {
   const isVideo = isVideoFile(file);
   const displayName = typeof file.name === 'string' && file.name ? file.name : 'Untitled';
 
   const tile = document.createElement('div');
   tile.className = 'tile';
-  /* Staggered entrance; capped so a big gallery still feels instant */
   tile.style.animationDelay = Math.min(Number(index) || 0, 12) * 45 + 'ms';
 
   const thumbBtn = document.createElement('button');
@@ -1068,9 +1000,6 @@ function buildTile(file, index) {
   return tile;
 }
 
-/* ------------------------------------------------------------------
-   Delete confirmation modal (tile is disabled while the request runs)
------------------------------------------------------------------- */
 function openDeleteConfirm(file, tile, delBtn) {
   pendingDelete = { file, tile, delBtn };
   $('deleteTarget').textContent = (typeof file.name === 'string' && file.name) ? file.name : 'this file';
@@ -1127,10 +1056,6 @@ $('deleteConfirm').onclick = async () => {
   }
 };
 
-/* ------------------------------------------------------------------
-   Upload: original bytes only (FileReader -> base64, no canvas, no
-   re-encode), photos first, gallery refreshed after every file.
------------------------------------------------------------------- */
 function setUploadProgress(fraction, label) {
   const pct = Math.max(0, Math.min(100, Math.round(fraction * 100)));
   $('progressFill').style.width = pct + '%';
@@ -1165,7 +1090,6 @@ $('fileInput').onchange = async (e) => {
   const rawFiles = Array.from(e.target.files || []);
   if (!rawFiles.length) return;
 
-  // Upload photos (image/*) first, then videos (video/*)
   const files = rawFiles.sort((a, b) => {
     const aIsPhoto = (a.type || '').startsWith('image/') ? 0 : 1;
     const bIsPhoto = (b.type || '').startsWith('image/') ? 0 : 1;
@@ -1249,9 +1173,6 @@ $('fileInput').onchange = async (e) => {
   }
 };
 
-/* ------------------------------------------------------------------
-   Lightbox: photo zoom/pan + gestures
------------------------------------------------------------------- */
 function applyZoomTransform() {
   const img = $('viewerImg');
   img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
@@ -1264,7 +1185,6 @@ function setZoom(nextZoom) {
   applyZoomTransform();
 }
 
-/* Zoom keeping the given screen point anchored (double-tap, pinch, wheel) */
 function setZoomAt(nextZoom, clientX, clientY) {
   const target = Math.min(5, Math.max(0.5, nextZoom));
   if (target <= 1) { zoomScale = target; panX = 0; panY = 0; applyZoomTransform(); return; }
@@ -1308,7 +1228,6 @@ function toggleZoomAtPoint(clientX, clientY) {
 }
 
 function handleTap(e) {
-  // Double-tap is touch only; mouse uses dblclick (avoids double zooming)
   if (e.pointerType === 'mouse') return;
   const now = Date.now();
   const near = Math.abs(e.clientX - lastTapX) < 40 && Math.abs(e.clientY - lastTapY) < 40;
@@ -1327,7 +1246,7 @@ const viewerImg = $('viewerImg');
 viewerImg.addEventListener('pointerdown', e => {
   if (viewerImg.classList.contains('hidden')) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  try { viewerImg.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  try { viewerImg.setPointerCapture(e.pointerId); } catch {}
 
   if (pointers.size === 2) {
     pinchStartDist = pointerDistance();
@@ -1376,7 +1295,6 @@ function endPointer(e) {
 
   if (pointers.size < 2) pinchStartDist = 0;
 
-  // A finger left over from a pinch must never register as a double tap
   if (pointers.size > 0) tapMoved = true;
 
   if (pointers.size === 0) {
@@ -1408,9 +1326,6 @@ $('zoomInBtn').onclick = () => setZoom(zoomScale + 0.35);
 $('zoomOutBtn').onclick = () => setZoom(zoomScale - 0.35);
 $('zoomResetBtn').onclick = () => setZoom(1);
 
-/* ------------------------------------------------------------------
-   Lightbox: video controls synced to native media events
------------------------------------------------------------------- */
 function setPlaybackSpeed(speed) {
   const vid = $('viewerVideo');
   vid.playbackRate = speed;
@@ -1444,14 +1359,11 @@ document.querySelectorAll('.speed-btn').forEach(btn => {
   btn.onclick = () => setPlaybackSpeed(Number(btn.dataset.speed));
 });
 
-/* ------------------------------------------------------------------
-   Lightbox: open / navigate / close
------------------------------------------------------------------- */
 function stopVideo() {
   const vid = $('viewerVideo');
-  try { vid.pause(); } catch { /* ignore */ }
+  try { vid.pause(); } catch {}
   vid.removeAttribute('src');
-  try { vid.load(); } catch { /* ignore */ }
+  try { vid.load(); } catch {}
   syncPlayPause();
 }
 
@@ -1531,9 +1443,6 @@ $('viewerClose').onclick = closeViewer;
 $('viewerPrev').onclick = () => stepViewer(-1);
 $('viewerNext').onclick = () => stepViewer(1);
 
-/* ------------------------------------------------------------------
-   Keyboard: Escape closes the top overlay, arrows navigate the lightbox
------------------------------------------------------------------- */
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (!$('deleteModal').classList.contains('hidden')) {
@@ -1555,9 +1464,6 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') { e.preventDefault(); stepViewer(1); }
 });
 
-/* ------------------------------------------------------------------
-   Sign out
------------------------------------------------------------------- */
 $('logoutBtn').onclick = () => {
   setLoading('Signing out...');
   setTimeout(() => {
@@ -1582,7 +1488,6 @@ $('logoutBtn').onclick = () => {
   }, 250);
 };
 
-/* Initial state: notice modal is visible, so the page must not scroll */
 syncScrollLock();
 </script>
 </body>
