@@ -20,7 +20,7 @@
 
   /* Entry Notice Modal */
   .backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,.8);
+    position: fixed; inset: 0; background: rgba(0,0,0,.82);
     display: grid; place-items: center; padding: 18px; z-index: 30;
   }
   .modal {
@@ -34,18 +34,58 @@
     padding: 12px; font-size: .86rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 16px;
   }
 
+  /* Tactile Button Animation */
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   button, .btn {
-    background: var(--accent); color: #08101d; border: none; border-radius: 10px;
-    padding: 10px 15px; font-weight: 700; cursor: pointer; text-decoration: none;
-    font-size: .92rem; display: inline-flex; align-items: center; justify-content: center;
+    position: relative;
+    overflow: hidden;
+    background: var(--accent);
+    color: #08101d;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: .92rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform .12s cubic-bezier(.2,.8,.2,1), filter .15s ease, box-shadow .15s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover, .btn:hover { filter: brightness(1.06); }
+  button:active, .btn:active, button.pressed, .btn.pressed {
+    transform: scale(.94);
+    box-shadow: inset 0 0 0 999px rgba(255,255,255,.16);
   }
   button.ghost, .btn.ghost { background: #222838; color: var(--ink); }
   button.danger {
     background: rgba(248,113,113,.16); color: var(--danger);
     border: 1px solid rgba(248,113,113,.35);
   }
-  button:disabled { opacity: .6; cursor: not-allowed; }
+  button.active-speed {
+    background: var(--accent); color: #08101d;
+  }
+  button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+  /* Full-Screen Loading Overlay (Login / Sign In / Sync) */
+  .loading-screen {
+    position: fixed; inset: 0;
+    background: rgba(12, 13, 18, .88);
+    backdrop-filter: blur(6px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; z-index: 60;
+  }
+  .spinner {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 4px solid rgba(96,165,250,.22);
+    border-top-color: var(--accent);
+    animation: spin .75s linear infinite;
+  }
+  .loading-text { font-size: .98rem; color: var(--ink); font-weight: 600; letter-spacing: .01em; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   /* Center Landing */
   #landing { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; }
@@ -63,7 +103,7 @@
   }
 
   /* Gallery Workspace */
-  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px 64px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
   .topbar {
     display: flex; justify-content: space-between; align-items: center;
     gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
@@ -72,17 +112,71 @@
     background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.4);
     color: #fecaca; padding: 12px 14px; border-radius: 10px; margin-bottom: 16px;
   }
+  .banner.info {
+    background: rgba(96,165,250,.15); border-color: rgba(96,165,250,.4);
+    color: #dbeafe;
+  }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
   .tile {
     background: var(--card); border: 1px solid var(--border);
     border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
   }
-  .tile img, .tile video { width: 100%; height: 190px; object-fit: cover; background: #090b10; display: block; }
+  .thumb-btn {
+    padding: 0; border-radius: 0; background: #090b10; width: 100%; height: 190px;
+    display: block; position: relative; overflow: hidden;
+  }
+  .thumb-btn img, .thumb-btn video {
+    width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none;
+  }
+  .badge {
+    position: absolute; right: 8px; bottom: 8px;
+    background: rgba(0,0,0,.72); color: #fff; font-size: .72rem; font-weight: 700;
+    padding: 3px 7px; border-radius: 6px;
+  }
   .tile-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: space-between; }
   .tile-name { font-size: .82rem; color: var(--muted); word-break: break-all; }
+
+  /* Viewer Lightbox */
+  .viewer {
+    position: fixed; inset: 0; background: rgba(6, 7, 11, .94);
+    display: flex; flex-direction: column; z-index: 50; padding: 14px;
+  }
+  .viewer-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; flex-wrap: wrap; padding-bottom: 10px;
+  }
+  .viewer-title { font-size: .92rem; color: var(--muted); word-break: break-all; }
+  .viewer-stage {
+    flex: 1; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border); border-radius: 14px; background: #050609;
+    touch-action: none;
+  }
+  #viewerImg {
+    max-width: 92%; max-height: 92%; object-fit: contain;
+    transform-origin: center center;
+    transition: transform .08s ease-out;
+    cursor: grab; user-select: none; -webkit-user-drag: none;
+  }
+  #viewerImg.dragging { cursor: grabbing; transition: none; }
+  #viewerVideo {
+    width: 100%; max-width: 960px; max-height: 100%;
+    border-radius: 10px; background: #000;
+  }
+  .viewer-controls {
+    display: flex; justify-content: center; align-items: center;
+    gap: 8px; flex-wrap: wrap; padding-top: 12px;
+  }
+  .zoom-readout { min-width: 58px; text-align: center; font-size: .88rem; color: var(--muted); }
 </style>
 </head>
 <body>
+
+<!-- Full-Screen Loading Overlay -->
+<div class="loading-screen hidden" id="loadingScreen">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Signing in...</div>
+</div>
 
 <!-- 1. Entry Notice Modal -->
 <div class="backdrop" id="noticeModal">
@@ -134,7 +228,7 @@
         <div id="gallerySub" style="font-size:.85rem;color:var(--muted);"></div>
       </div>
       <div class="row">
-        <label class="btn" style="cursor:pointer;">
+        <label class="btn" id="uploadLabel" style="cursor:pointer;">
           Upload Photos / Videos
           <input id="fileInput" type="file" accept="image/*,video/*" multiple class="hidden" />
         </label>
@@ -147,14 +241,70 @@
   </div>
 </section>
 
+<!-- 5. Photo / Video Viewer -->
+<div class="viewer hidden" id="viewerModal">
+  <div class="viewer-bar">
+    <div class="viewer-title" id="viewerTitle">Preview</div>
+    <div class="row">
+      <a class="btn ghost" id="viewerDownload" download>Download</a>
+      <button class="ghost" id="viewerClose" type="button">Close</button>
+    </div>
+  </div>
+
+  <div class="viewer-stage" id="viewerStage">
+    <img id="viewerImg" class="hidden" alt="Full preview" />
+    <video id="viewerVideo" class="hidden" controls playsinline preload="metadata"></video>
+  </div>
+
+  <!-- Photo Zoom Controls -->
+  <div class="viewer-controls hidden" id="photoControls">
+    <button class="ghost" id="zoomOutBtn" type="button">Zoom Out (-)</button>
+    <span class="zoom-readout" id="zoomLabel">100%</span>
+    <button class="ghost" id="zoomInBtn" type="button">Zoom In (+)</button>
+    <button class="ghost" id="zoomResetBtn" type="button">Reset</button>
+  </div>
+
+  <!-- Video Playback & Speed Controls -->
+  <div class="viewer-controls hidden" id="videoControls">
+    <button id="playPauseBtn" type="button">Pause</button>
+    <button class="ghost speed-btn" data-speed="0.5" type="button">0.5x</button>
+    <button class="ghost speed-btn active-speed" data-speed="1" type="button">1x</button>
+    <button class="ghost speed-btn" data-speed="1.25" type="button">1.25x</button>
+    <button class="ghost speed-btn" data-speed="1.5" type="button">1.5x</button>
+    <button class="ghost speed-btn" data-speed="2" type="button">2x</button>
+  </div>
+</div>
+
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbyORZyijjtycWhyzMLL1ZSgprd66QuFS4fd-cU6vU-WIkbmr27xXSrWY6T0tCEMCqlx/exec';
-let session = null; // { username, password, folderName }
+let session = null;
 let mode = 'register';
+
+// Photo zoom/pan state
+let zoomScale = 1;
+let panX = 0;
+let panY = 0;
+let isDragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
 
 const $ = id => document.getElementById(id);
 const show = id => $(id).classList.remove('hidden');
 const hide = id => $(id).classList.add('hidden');
+
+function setLoading(text) {
+  if (!text) { hide('loadingScreen'); return; }
+  $('loadingText').textContent = text;
+  show('loadingScreen');
+}
+
+// Visual click pulse on buttons & labels
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('button, .btn');
+  if (!el) return;
+  el.classList.add('pressed');
+  setTimeout(() => el.classList.remove('pressed'), 160);
+});
 
 async function postApi(payload) {
   const res = await fetch(API_URL, {
@@ -165,11 +315,11 @@ async function postApi(payload) {
   return res.json();
 }
 
-function setBanner(msg) {
+function setBanner(msg, isInfo = false) {
   const el = $('statusBanner');
   if (!msg) { el.textContent = ''; el.classList.add('hidden'); return; }
   el.textContent = msg;
-  el.classList.remove('hidden');
+  el.className = isInfo ? 'banner info' : 'banner';
 }
 
 $('learnMoreBtn').onclick = () => $('learnMoreBox').classList.toggle('hidden');
@@ -194,19 +344,29 @@ $('authSubmit').onclick = async () => {
   const errEl = $('authErr');
   errEl.classList.add('hidden');
 
-  const data = await postApi({ action: mode, username, password });
-  if (!data.ok) {
-    errEl.textContent = data.error || 'Could not complete request.';
-    errEl.classList.remove('hidden');
-    return;
-  }
+  setLoading(mode === 'register' ? 'Creating your gallery...' : 'Signing in...');
+  try {
+    const data = await postApi({ action: mode, username, password });
+    if (!data.ok) {
+      setLoading('');
+      errEl.textContent = data.error || 'Could not complete request.';
+      errEl.classList.remove('hidden');
+      return;
+    }
 
-  session = { username: data.username, password, folderName: data.folderName };
-  $('galleryTitle').textContent = `${data.username}'s Gallery`;
-  $('gallerySub').textContent = `Folder: ${data.folderName}`;
-  hide('authView');
-  show('galleryView');
-  await loadFiles();
+    session = { username: data.username, password, folderName: data.folderName };
+    $('galleryTitle').textContent = `${data.username}'s Gallery`;
+    $('gallerySub').textContent = `Folder: ${data.folderName}`;
+    hide('authView');
+    show('galleryView');
+    setLoading('Loading your photos and videos...');
+    await loadFiles();
+  } catch {
+    errEl.textContent = 'Network error. Please try again.';
+    errEl.classList.remove('hidden');
+  } finally {
+    setLoading('');
+  }
 };
 
 async function loadFiles() {
@@ -229,9 +389,11 @@ async function loadFiles() {
     const tile = document.createElement('div');
     tile.className = 'tile';
     tile.innerHTML = `
-      ${isVideo
-        ? `<video controls preload="metadata" src="${f.downloadUrl}"></video>`
-        : `<img loading="lazy" src="${f.thumbUrl}" alt="${f.name}" />`}
+      <button class="thumb-btn" type="button" title="Open preview">
+        ${isVideo
+          ? `<video muted preload="metadata" src="${f.downloadUrl}"></video><span class="badge">VIDEO</span>`
+          : `<img loading="lazy" src="${f.thumbUrl}" alt="${f.name}" />`}
+      </button>
       <div class="tile-body">
         <div class="tile-name">${f.name}</div>
         <div class="row">
@@ -240,14 +402,22 @@ async function loadFiles() {
         </div>
       </div>
     `;
+
+    tile.querySelector('.thumb-btn').onclick = () => openViewer(f, isVideo);
+
     tile.querySelector('button.danger').onclick = async () => {
-      await postApi({
-        action: 'delete',
-        username: session.username,
-        password: session.password,
-        fileId: f.id
-      });
-      await loadFiles();
+      setLoading('Deleting file...');
+      try {
+        await postApi({
+          action: 'delete',
+          username: session.username,
+          password: session.password,
+          fileId: f.id
+        });
+        await loadFiles();
+      } finally {
+        setLoading('');
+      }
     };
     grid.appendChild(tile);
   }
@@ -255,7 +425,12 @@ async function loadFiles() {
 
 $('fileInput').onchange = async (e) => {
   const files = Array.from(e.target.files || []);
-  for (const file of files) {
+  if (!files.length) return;
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    setBanner(`Uploading ${i + 1} of ${files.length}: ${file.name}...`, true);
+
     const base64Data = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result).split(',')[1]);
@@ -275,18 +450,131 @@ $('fileInput').onchange = async (e) => {
     if (!res.ok) {
       setBanner(res.code === 'STORAGE_FULL'
         ? 'Cloud Storage full, try again later'
-        : (res.error || 'Cloud Storage full, try again later'));
+        : (res.error || 'Cloud Storage full, try again later'), false);
       break;
     }
   }
+
   e.target.value = '';
   await loadFiles();
 };
 
+/* Lightbox Viewer Logic */
+function applyZoomTransform() {
+  const img = $('viewerImg');
+  img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+  $('zoomLabel').textContent = `${Math.round(zoomScale * 100)}%`;
+}
+
+function setZoom(nextZoom) {
+  zoomScale = Math.min(5, Math.max(0.5, nextZoom));
+  if (zoomScale <= 1) { panX = 0; panY = 0; }
+  applyZoomTransform();
+}
+
+function setPlaybackSpeed(speed) {
+  const vid = $('viewerVideo');
+  vid.playbackRate = speed;
+  document.querySelectorAll('.speed-btn').forEach(btn => {
+    const active = Number(btn.dataset.speed) === speed;
+    btn.classList.toggle('active-speed', active);
+    btn.classList.toggle('ghost', !active);
+  });
+}
+
+function openViewer(file, isVideo) {
+  $('viewerTitle').textContent = file.name;
+  $('viewerDownload').href = file.downloadUrl;
+  $('viewerDownload').setAttribute('download', file.name);
+
+  const img = $('viewerImg');
+  const vid = $('viewerVideo');
+
+  if (isVideo) {
+    hide('photoControls');
+    show('videoControls');
+    hide('viewerImg');
+    show('viewerVideo');
+    vid.src = file.downloadUrl;
+    setPlaybackSpeed(1);
+    vid.play().catch(() => {});
+    $('playPauseBtn').textContent = 'Pause';
+  } else {
+    hide('videoControls');
+    show('photoControls');
+    hide('viewerVideo');
+    vid.pause();
+    vid.removeAttribute('src');
+    show('viewerImg');
+    img.src = file.viewUrl || file.thumbUrl;
+    zoomScale = 1; panX = 0; panY = 0;
+    applyZoomTransform();
+  }
+
+  show('viewerModal');
+}
+
+$('viewerClose').onclick = () => {
+  const vid = $('viewerVideo');
+  vid.pause();
+  vid.removeAttribute('src');
+  hide('viewerModal');
+};
+
+$('zoomInBtn').onclick = () => setZoom(zoomScale + 0.35);
+$('zoomOutBtn').onclick = () => setZoom(zoomScale - 0.35);
+$('zoomResetBtn').onclick = () => setZoom(1);
+
+$('viewerStage').addEventListener('wheel', e => {
+  if ($('viewerImg').classList.contains('hidden')) return;
+  e.preventDefault();
+  setZoom(zoomScale + (e.deltaY < 0 ? 0.25 : -0.25));
+}, { passive: false });
+
+$('viewerImg').addEventListener('pointerdown', e => {
+  if (zoomScale <= 1) return;
+  isDragging = true;
+  dragStartX = e.clientX - panX;
+  dragStartY = e.clientY - panY;
+  $('viewerImg').classList.add('dragging');
+  $('viewerImg').setPointerCapture(e.pointerId);
+});
+
+$('viewerImg').addEventListener('pointermove', e => {
+  if (!isDragging) return;
+  panX = e.clientX - dragStartX;
+  panY = e.clientY - dragStartY;
+  applyZoomTransform();
+});
+
+$('viewerImg').addEventListener('pointerup', () => {
+  isDragging = false;
+  $('viewerImg').classList.remove('dragging');
+});
+
+$('playPauseBtn').onclick = () => {
+  const vid = $('viewerVideo');
+  if (vid.paused) {
+    vid.play().catch(() => {});
+    $('playPauseBtn').textContent = 'Pause';
+  } else {
+    vid.pause();
+    $('playPauseBtn').textContent = 'Play';
+  }
+};
+
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.onclick = () => setPlaybackSpeed(Number(btn.dataset.speed));
+});
+
 $('logoutBtn').onclick = () => {
-  session = null;
-  hide('galleryView');
-  show('landing');
+  setLoading('Signing out...');
+  setTimeout(() => {
+    session = null;
+    hide('galleryView');
+    show('landing');
+    setLoading('');
+  }, 250);
 };
 </script>
 </body>
