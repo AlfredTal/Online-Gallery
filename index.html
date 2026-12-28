@@ -5,45 +5,143 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Online Gallery</title>
 <style>
+  /* ============================== Design tokens ============================== */
   :root {
-    --bg: #0c0d12;
-    --card: #151822;
-    --ink: #f3f4f6;
-    --muted: #9ca3af;
-    --accent: #60a5fa;
+    --bg: #0a0c13;
+    --bg-2: #10141f;
+    --card: #141926;
+    --card-2: #1b2132;
+    --ink: #f4f6fb;
+    --muted: #98a2b8;
+    --accent: #6ea8fe;
+    --accent-2: #a78bfa;
+    --accent-3: #34d399;
     --danger: #f87171;
-    --border: #252b3b;
+    --warn: #fbbf24;
+    --border: #242b3d;
+    --shadow-1: 0 2px 10px rgba(0,0,0,.35);
+    --shadow-2: 0 14px 34px rgba(0,0,0,.45);
+    --shadow-3: 0 28px 70px rgba(0,0,0,.62);
+    --ring: 0 0 0 3px rgba(110,168,254,.32);
+    --ease: cubic-bezier(.2,.8,.2,1);
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-  body { background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  html { background: var(--bg); }
+  body {
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background:
+      radial-gradient(900px 620px at 10% -8%, rgba(110,168,254,.18), transparent 68%),
+      radial-gradient(820px 560px at 92% 2%, rgba(167,139,250,.15), transparent 70%),
+      radial-gradient(940px 700px at 50% 112%, rgba(52,211,153,.10), transparent 72%),
+      var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Slow drifting glow behind everything — fixed + blurred, so it costs
+     nothing while scrolling and never triggers layout. */
+  body::before {
+    content: ""; position: fixed; inset: -18vh -8vw; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(42vw 42vw at 22% 28%, rgba(110,168,254,.15), transparent 62%),
+      radial-gradient(40vw 40vw at 78% 62%, rgba(167,139,250,.14), transparent 62%);
+    filter: blur(26px);
+    animation: drift 24s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { transform: translate3d(-2%, -1%, 0) scale(1); }
+    to   { transform: translate3d(2%, 2%, 0) scale(1.09); }
+  }
+  body.scroll-locked { overflow: hidden; }
   .hidden { display: none !important; }
 
-  /* Entry Notice Modal */
-  .backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,.82);
-    display: grid; place-items: center; padding: 18px; z-index: 30;
+  /* ========================= Made-by credit watermark ======================= */
+  /* Top-left, 70% transparent, never intercepts pointer events and sits below
+     every overlay (modals 30/70, lightbox 50, loading 60). */
+  .made-by {
+    position: fixed; top: 12px; left: 14px; z-index: 5;
+    font-size: .78rem; font-weight: 700; letter-spacing: .05em;
+    color: #eaf0ff;
+    opacity: .3;                                  /* 70% transparent */
+    pointer-events: none;
+    user-select: none; -webkit-user-select: none;
+    text-shadow: 0 1px 8px rgba(0,0,0,.65);
+    animation: madeByIn .9s var(--ease) backwards;
   }
-  .modal {
-    width: 100%; max-width: 450px; background: var(--card);
-    border: 1px solid var(--border); border-radius: 16px; padding: 22px;
-  }
-  .modal h2 { font-size: 1.2rem; margin-bottom: 10px; }
-  .modal p { color: var(--muted); font-size: .95rem; line-height: 1.55; margin-bottom: 14px; }
-  .disclaimer {
-    background: #0e1119; border: 1px solid var(--border); border-radius: 10px;
-    padding: 12px; font-size: .86rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 16px;
+  @keyframes madeByIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: .3; transform: none; }
   }
 
-  /* Tactile Button Animation */
+  /* ============================= Shared keyframes =========================== */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(14px) scale(.965); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes tileIn {
+    from { opacity: 0; transform: translateY(16px) scale(.985); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes bump {
+    0%   { transform: scale(1); }
+    45%  { transform: scale(1.14); color: var(--ink); }
+    100% { transform: scale(1); }
+  }
+  @keyframes sheen {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(200%); }
+  }
+  @keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(110,168,254,.28); }
+    50%      { box-shadow: 0 0 0 10px rgba(110,168,254,0); }
+  }
+
+  /* ============================ Entry Notice Modal ========================== */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(4,6,12,.8);
+    -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+    display: grid; place-items: center; padding: 18px; z-index: 30;
+    animation: fadeIn .2s ease both;
+  }
+  #deleteModal { z-index: 70; }
+  .modal {
+    width: 100%; max-width: 450px;
+    background: linear-gradient(180deg, var(--card-2), var(--card));
+    border: 1px solid var(--border); border-radius: 18px; padding: 24px;
+    box-shadow: var(--shadow-3), 0 0 0 1px rgba(110,168,254,.07);
+    animation: popIn .3s var(--ease) both;
+  }
+  .modal h2 { font-size: 1.2rem; margin-bottom: 10px; letter-spacing: -.01em; }
+  .modal p { color: var(--muted); font-size: .95rem; line-height: 1.55; margin-bottom: 14px; }
+  .modal p strong { color: var(--ink); word-break: break-all; }
+  .disclaimer {
+    background: #0e1119; border: 1px solid var(--border); border-radius: 11px;
+    padding: 12px; font-size: .86rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 16px;
+    animation: riseIn .28s var(--ease) backwards;
+  }
+
+  /* ========================= Tactile button animation ======================= */
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   button, .btn {
     position: relative;
     overflow: hidden;
-    background: var(--accent);
+    background-color: var(--accent);
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
     color: #08101d;
     border: none;
-    border-radius: 10px;
-    padding: 10px 15px;
+    border-radius: 11px;
+    padding: 10px 16px;
     font-weight: 700;
     cursor: pointer;
     text-decoration: none;
@@ -51,126 +149,305 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: transform .12s cubic-bezier(.2,.8,.2,1), filter .15s ease, box-shadow .15s ease;
+    gap: 6px;
+    box-shadow: 0 6px 18px rgba(110,168,254,.22);
+    transition: transform .16s var(--ease), filter .18s ease,
+                box-shadow .24s ease, background-color .2s ease, border-color .2s ease;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
-  button:hover, .btn:hover { filter: brightness(1.06); }
+  button:hover, .btn:hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(110,168,254,.3);
+  }
   button:active, .btn:active, button.pressed, .btn.pressed {
-    transform: scale(.94);
-    box-shadow: inset 0 0 0 999px rgba(255,255,255,.16);
+    transform: scale(.95);
+    box-shadow: inset 0 0 0 999px rgba(255,255,255,.18);
   }
-  button.ghost, .btn.ghost { background: #222838; color: var(--ink); }
+  button.ghost, .btn.ghost {
+    background-image: none; background-color: #202739; color: var(--ink);
+    border: 1px solid var(--border); box-shadow: none;
+  }
+  button.ghost:hover, .btn.ghost:hover { background-color: #27304a; box-shadow: var(--shadow-1); }
   button.danger {
+    background-image: none;
     background: rgba(248,113,113,.16); color: var(--danger);
-    border: 1px solid rgba(248,113,113,.35);
+    border: 1px solid rgba(248,113,113,.35); box-shadow: none;
   }
+  button.danger:hover { background: rgba(248,113,113,.26); box-shadow: 0 8px 22px rgba(248,113,113,.2); }
   button.active-speed {
-    background: var(--accent); color: #08101d;
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #08101d; border-color: transparent;
   }
-  button:disabled, .btn.disabled { opacity: .55; cursor: not-allowed; transform: none; pointer-events: none; }
+  button:disabled, .btn.disabled {
+    opacity: .55; cursor: not-allowed; transform: none; pointer-events: none;
+    box-shadow: none; filter: none;
+  }
 
-  /* Full-Screen Loading Overlay */
+  /* ========================= Full-screen loading overlay ==================== */
   .loading-screen {
     position: fixed; inset: 0;
-    background: rgba(12, 13, 18, .88);
-    backdrop-filter: blur(6px);
+    background: rgba(10, 12, 19, .86);
+    -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 14px; z-index: 60;
+    animation: fadeIn .18s ease both;
   }
   .spinner {
-    width: 44px; height: 44px; border-radius: 50%;
-    border: 4px solid rgba(96,165,250,.22);
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 4px solid rgba(110,168,254,.22);
     border-top-color: var(--accent);
-    animation: spin .75s linear infinite;
+    border-right-color: var(--accent-2);
+    animation: spin .75s linear infinite, glowPulse 2s ease-in-out infinite;
   }
-  .loading-text { font-size: .98rem; color: var(--ink); font-weight: 600; letter-spacing: .01em; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-size: .98rem; color: var(--ink); font-weight: 600; letter-spacing: .01em;
+    animation: riseIn .3s var(--ease) backwards;
+  }
 
-  /* Center Landing */
+  /* ============================== Landing view ============================== */
   #landing { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; }
-  #landing h1 { font-size: 2rem; margin-bottom: 10px; }
-  #landing p { color: var(--muted); max-width: 420px; margin: 0 auto 22px; line-height: 1.5; }
+  #landing h1 {
+    font-size: clamp(2rem, 6vw, 2.7rem); margin-bottom: 12px; letter-spacing: -.02em;
+    background-image: linear-gradient(135deg, #ffffff 0%, #bcd3ff 46%, var(--accent-2) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: riseIn .55s var(--ease) backwards;
+  }
+  @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+    #landing h1 { color: var(--ink); background-image: none; }
+  }
+  #landing p {
+    color: var(--muted); max-width: 420px; margin: 0 auto 22px; line-height: 1.55;
+    animation: riseIn .6s var(--ease) .06s backwards;
+  }
+  #landing .row { animation: riseIn .65s var(--ease) .12s backwards; }
 
-  /* Auth */
+  /* ================================== Auth ================================== */
   .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 20px; max-width: 400px; margin: 48px auto;
+    background: linear-gradient(180deg, rgba(27,33,50,.92), rgba(20,25,38,.92));
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 22px; max-width: 400px; margin: 48px auto;
+    box-shadow: var(--shadow-2);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    animation: popIn .34s var(--ease) both;
   }
   input {
     width: 100%; background: #0e1118; border: 1px solid #2d354a; color: var(--ink);
     border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; font-size: .95rem;
+    transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
   }
+  input:hover { border-color: #3a4560; }
+  input:focus { background: #101725; border-color: rgba(110,168,254,.75); box-shadow: var(--ring); }
+  input:focus-visible, button:focus-visible, .btn:focus-visible, .tab:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 84px; }
+  .pw-toggle {
+    position: absolute; top: 6px; right: 6px;
+    background-image: none; background-color: #222838; color: var(--muted);
+    padding: 7px 10px; font-size: .76rem; border-radius: 8px; font-weight: 700;
+    box-shadow: none;
+  }
+  .pw-toggle:hover { color: var(--ink); background-color: #2c3448; transform: none; box-shadow: none; }
 
-  /* Gallery Workspace */
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  /* ============================= Gallery workspace ========================== */
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 46px 16px 64px; }
   .topbar {
     display: flex; justify-content: space-between; align-items: center;
     gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+    animation: riseIn .4s var(--ease) backwards;
   }
   .banner {
     background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.4);
     color: #fecaca; padding: 12px 14px; border-radius: 10px; margin-bottom: 16px;
+    animation: riseIn .26s var(--ease) backwards;
   }
   .banner.info {
     background: rgba(96,165,250,.15); border-color: rgba(96,165,250,.4);
     color: #dbeafe;
   }
+
+  /* ========================== Filter tabs + counter ========================= */
+  .filters {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    margin: 0 0 16px;
+  }
+  .tab {
+    background-image: none; background-color: #1b2131; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 8px 16px; font-size: .86rem; font-weight: 600;
+    box-shadow: none;
+    transition: background-color .22s ease, color .2s ease, border-color .22s ease,
+                transform .18s var(--ease), box-shadow .26s ease;
+  }
+  .tab:hover { color: var(--ink); background-color: #212a3d; transform: translateY(-1px); }
+  .tab.active {
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #08101d; border-color: transparent;
+    box-shadow: 0 8px 22px rgba(110,168,254,.32);
+  }
+  .counter {
+    margin-left: auto; font-size: .85rem; color: var(--muted);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+    display: inline-block; transition: color .2s ease;
+  }
+  .counter.bump { animation: bump .34s var(--ease); }
+
+  /* ============================ Upload progress ============================= */
+  .upload-panel {
+    background: #0e1119; border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px; margin-bottom: 16px;
+    box-shadow: var(--shadow-1);
+    animation: riseIn .3s var(--ease) backwards;
+  }
+  .warn-notice {
+    background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.42);
+    color: #fde68a; border-radius: 10px; padding: 10px 12px;
+    font-size: .85rem; line-height: 1.5; margin-bottom: 10px;
+  }
+  .progress-meta {
+    display: flex; justify-content: space-between; gap: 10px;
+    font-size: .82rem; color: var(--muted); margin-bottom: 8px;
+  }
+  .progress-meta span:first-child { word-break: break-all; }
+  .progress-meta span:last-child { font-variant-numeric: tabular-nums; color: var(--ink); }
+  .progress-track {
+    position: relative; height: 10px; border-radius: 999px; background: #1a2030;
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .progress-fill {
+    position: relative; height: 100%; width: 0%; overflow: hidden;
+    background-image: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+    background-size: 200% 100%;
+    box-shadow: 0 0 14px rgba(110,168,254,.55);
+    transition: width .25s var(--ease);
+  }
+  .progress-fill::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent);
+    animation: sheen 1.4s linear infinite;
+  }
+
+  /* ================================ Tile grid =============================== */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
   .tile {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, var(--card-2), var(--card));
+    border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: var(--shadow-1);
+    animation: tileIn .5s var(--ease) backwards;
+    transition: transform .26s var(--ease), box-shadow .26s ease,
+                border-color .26s ease, opacity .18s ease;
   }
+  .tile:hover {
+    transform: translateY(-6px);
+    border-color: rgba(110,168,254,.45);
+    box-shadow: var(--shadow-2), 0 0 0 1px rgba(110,168,254,.18);
+  }
+  .tile.deleting { opacity: .5; pointer-events: none; }
   .thumb-btn {
-    padding: 0; border-radius: 0; background: #090b10; width: 100%; height: 190px;
+    padding: 0; border-radius: 0; background: #090b10; background-image: none;
+    width: 100%; height: 190px; box-shadow: none;
     display: block; position: relative; overflow: hidden;
+  }
+  .thumb-btn::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to top, rgba(0,0,0,.6), rgba(0,0,0,0) 58%);
+  }
+  .thumb-btn:hover, .thumb-btn:active, .thumb-btn.pressed {
+    transform: none; box-shadow: none; filter: none;
   }
   .thumb-btn img, .thumb-btn video {
     width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none;
+    transition: transform .55s var(--ease), filter .4s ease;
   }
+  .tile:hover .thumb-btn img, .tile:hover .thumb-btn video { transform: scale(1.07); }
   .badge {
-    position: absolute; right: 8px; bottom: 8px;
+    position: absolute; right: 8px; bottom: 8px; z-index: 2;
     background: rgba(0,0,0,.72); color: #fff; font-size: .72rem; font-weight: 700;
-    padding: 3px 7px; border-radius: 6px;
+    padding: 3px 7px; border-radius: 6px; letter-spacing: .04em;
+    border: 1px solid rgba(255,255,255,.12);
   }
-  .tile-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: space-between; }
+  .tile-body { padding: 11px; display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: space-between; }
   .tile-name { font-size: .82rem; color: var(--muted); word-break: break-all; }
+  .tile-date { font-size: .74rem; color: #6b7280; word-break: break-word; }
 
-  /* Viewer Lightbox */
+  /* ============================ Empty gallery card ========================== */
+  .empty-card {
+    border: 1px dashed var(--border); border-radius: 16px;
+    background: #0e1119; padding: 34px 20px; text-align: center;
+    animation: popIn .34s var(--ease) both;
+  }
+  .empty-card h3 { font-size: 1rem; margin-bottom: 8px; }
+  .empty-card p { color: var(--muted); font-size: .9rem; line-height: 1.55; margin-bottom: 16px; }
+  .empty-card p:last-child { margin-bottom: 0; }
+
+  /* ============================= Viewer lightbox ============================ */
   .viewer {
     position: fixed; inset: 0; background: rgba(6, 7, 11, .94);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
     display: flex; flex-direction: column; z-index: 50; padding: 14px;
+    animation: fadeIn .18s ease both;
   }
   .viewer-bar {
     display: flex; justify-content: space-between; align-items: center;
     gap: 10px; flex-wrap: wrap; padding-bottom: 10px;
   }
   .viewer-title { font-size: .92rem; color: var(--muted); word-break: break-all; }
+  .viewer-meta { font-size: .76rem; color: #6b7280; margin-top: 2px; }
   .viewer-stage {
     flex: 1; position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: center;
     border: 1px solid var(--border); border-radius: 14px; background: #050609;
+    box-shadow: inset 0 0 80px rgba(0,0,0,.6);
     touch-action: none;
   }
   #viewerImg {
     max-width: 92%; max-height: 92%; object-fit: contain;
     transform-origin: center center;
-    transition: transform .08s ease-out;
+    transition: transform .09s ease-out;
     cursor: grab; user-select: none; -webkit-user-drag: none;
+    touch-action: none;
+    animation: fadeIn .22s ease both;
   }
   #viewerImg.dragging { cursor: grabbing; transition: none; }
   #viewerVideo {
     width: 100%; max-width: 960px; max-height: 100%;
     border-radius: 10px; background: #000;
+    box-shadow: var(--shadow-2);
+    animation: fadeIn .22s ease both;
   }
   .viewer-controls {
     display: flex; justify-content: center; align-items: center;
     gap: 8px; flex-wrap: wrap; padding-top: 12px;
+    animation: riseIn .26s var(--ease) backwards;
   }
-  .zoom-readout { min-width: 58px; text-align: center; font-size: .88rem; color: var(--muted); }
+  .zoom-readout {
+    min-width: 58px; text-align: center; font-size: .88rem; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ========================= Accessibility: less motion ==================== */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+    /* the spinner is a status indicator, so keep it turning, just slower */
+    .spinner {
+      animation-duration: 1.4s !important;
+      animation-iteration-count: infinite !important;
+    }
+  }
 </style>
 </head>
 <body>
+
+<!-- Made-by credit: top-left, 70% transparent, click-through, below overlays -->
+<div class="made-by" id="madeBy">Made by AlfredTal</div>
 
 <!-- Full-Screen Loading Overlay -->
 <div class="loading-screen hidden" id="loadingScreen">
@@ -180,8 +457,8 @@
 
 <!-- 1. Entry Notice Modal -->
 <div class="backdrop" id="noticeModal">
-  <div class="modal">
-    <h2>Storage Notice</h2>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <h2 id="noticeTitle">Storage Notice</h2>
     <p>Gallery storage is stored in a cloud backend that no one is authorized to open and can only be opened for security reasons.</p>
     <div class="disclaimer hidden" id="learnMoreBox">
       Your gallery folders and files are managed through a cloud storage backend. Access is restricted and only used when required for security or maintenance. We are not responsible for data loss, leaks, outages, or anything that happens to your uploaded files or account.
@@ -209,13 +486,18 @@
 <section id="authView" class="hidden">
   <div class="card">
     <h2 id="authTitle" style="margin-bottom:12px;">Create Gallery</h2>
-    <input id="authUser" placeholder="Username (e.g. alex)" autocomplete="username" />
-    <input id="authPass" type="password" placeholder="Password (min 4 chars)" autocomplete="current-password" />
-    <div id="authErr" class="banner hidden"></div>
-    <div class="row">
-      <button id="authSubmit" type="button" style="flex:1;">Create Gallery</button>
-      <button class="ghost" id="authBack" type="button">Back</button>
-    </div>
+    <form id="authForm" novalidate>
+      <input id="authUser" name="username" placeholder="Username (e.g. alex)" autocomplete="username" maxlength="64" spellcheck="false" />
+      <div class="pw-wrap">
+        <input id="authPass" name="password" type="password" placeholder="Password (min 4 chars)" autocomplete="current-password" maxlength="200" />
+        <button class="pw-toggle" id="pwToggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+      </div>
+      <div id="authErr" class="banner hidden" role="alert"></div>
+      <div class="row">
+        <button id="authSubmit" type="submit" style="flex:1;">Create Gallery</button>
+        <button class="ghost" id="authBack" type="button">Back</button>
+      </div>
+    </form>
   </div>
 </section>
 
@@ -236,16 +518,62 @@
       </div>
     </div>
 
-    <div id="statusBanner" class="banner hidden"></div>
+    <!-- Filter Tabs + Live Item Counter -->
+    <div class="filters" id="filterBar" role="tablist" aria-label="Filter gallery items">
+      <button class="tab active" type="button" role="tab" aria-selected="true" data-filter="all">All</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-filter="photos">Photos</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-filter="videos">Videos</button>
+      <span class="counter" id="itemCounter" aria-live="polite">0 items</span>
+    </div>
+
+    <!-- Upload Progress Panel -->
+    <div class="upload-panel hidden" id="uploadPanel">
+      <div class="warn-notice hidden" id="uploadNotice" role="status"></div>
+      <div class="progress-meta">
+        <span id="progressLabel">Preparing upload...</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-track" id="progressTrack" role="progressbar"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Upload progress">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div id="statusBanner" class="banner hidden" role="status"></div>
+
     <div class="grid" id="mediaGrid"></div>
+
+    <!-- Empty Gallery Card -->
+    <div class="empty-card hidden" id="emptyCard">
+      <h3 id="emptyTitle">Your gallery is empty</h3>
+      <p id="emptyText">Upload photos or videos to see them here.</p>
+      <button class="ghost hidden" id="emptyResetBtn" type="button">Show all items</button>
+    </div>
   </div>
 </section>
 
-<!-- 5. Photo / Video Viewer -->
+<!-- 5. Delete Confirmation Modal -->
+<div class="backdrop hidden" id="deleteModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+    <h2 id="deleteTitle">Delete this file?</h2>
+    <p>This permanently removes <strong id="deleteTarget">this file</strong> from your gallery folder. This action cannot be undone.</p>
+    <div class="row">
+      <button class="danger" id="deleteConfirm" type="button">Delete permanently</button>
+      <button class="ghost" id="deleteCancel" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- 6. Photo / Video Viewer -->
 <div class="viewer hidden" id="viewerModal">
   <div class="viewer-bar">
-    <div class="viewer-title" id="viewerTitle">Preview</div>
+    <div>
+      <div class="viewer-title" id="viewerTitle">Preview</div>
+      <div class="viewer-meta" id="viewerMeta"></div>
+    </div>
     <div class="row">
+      <button class="ghost" id="viewerPrev" type="button" aria-label="Previous item">Previous</button>
+      <button class="ghost" id="viewerNext" type="button" aria-label="Next item">Next</button>
       <a class="btn ghost" id="viewerDownload" download>Download</a>
       <button class="ghost" id="viewerClose" type="button">Close</button>
     </div>
@@ -276,11 +604,34 @@
 </div>
 
 <script>
+/* ------------------------------------------------------------------
+   Endpoint (unchanged Google Apps Script deployment /exec URL)
+------------------------------------------------------------------ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbyORZyijjtycWhyzMLL1ZSgprd66QuFS4fd-cU6vU-WIkbmr27xXSrWY6T0tCEMCqlx/exec';
-let session = null;
-let mode = 'register';
 
-// Photo zoom/pan state
+/* ------------------------------------------------------------------
+   Constants: per-request timeouts (ms) — uploads are never truncated
+   or re-encoded, so large videos need a generous server window.
+------------------------------------------------------------------ */
+const AUTH_TIMEOUT_MS = 45000;
+const LIST_TIMEOUT_MS = 60000;
+const DELETE_TIMEOUT_MS = 120000;
+const PHOTO_UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
+const VIDEO_UPLOAD_TIMEOUT_MS = 20 * 60 * 1000;
+const STORAGE_FULL_MSG = 'Cloud Storage full, try again later';
+
+/* ------------------------------------------------------------------
+   App state
+------------------------------------------------------------------ */
+let session = null;
+let mode = 'register';          // auth mode: 'register' | 'login'
+let filterMode = 'all';         // 'all' | 'photos' | 'videos'
+let allFiles = [];              // everything the server returned
+let visibleFiles = [];          // current filtered view (drives the lightbox)
+let viewerIndex = -1;
+let pendingDelete = null;
+
+/* Photo zoom / pan state */
 let zoomScale = 1;
 let panX = 0;
 let panY = 0;
@@ -288,9 +639,31 @@ let isDragging = false;
 let dragStartX = 0;
 let dragStartY = 0;
 
+/* Gesture state */
+const pointers = new Map();
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+let tapStartX = 0;
+let tapStartY = 0;
+let tapMoved = false;
+let lastTapTime = 0;
+let lastTapX = 0;
+let lastTapY = 0;
+
 const $ = id => document.getElementById(id);
-const show = id => $(id).classList.remove('hidden');
-const hide = id => $(id).classList.add('hidden');
+
+/* Body scroll lock while any overlay/modal/lightbox is on screen */
+const OVERLAY_IDS = ['noticeModal', 'deleteModal', 'viewerModal', 'loadingScreen'];
+
+function syncScrollLock() {
+  const anyOpen = OVERLAY_IDS.some(id => {
+    const el = $(id);
+    return el && !el.classList.contains('hidden');
+  });
+  document.body.classList.toggle('scroll-locked', anyOpen);
+}
+function show(id) { $(id).classList.remove('hidden'); syncScrollLock(); }
+function hide(id) { $(id).classList.add('hidden'); syncScrollLock(); }
 
 function setLoading(text) {
   if (!text) { hide('loadingScreen'); return; }
@@ -298,7 +671,7 @@ function setLoading(text) {
   show('loadingScreen');
 }
 
-// Visual click pulse on buttons & labels
+/* Visual click pulse on buttons & labels */
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest('button, .btn');
   if (!el) return;
@@ -306,13 +679,133 @@ document.addEventListener('pointerdown', e => {
   setTimeout(() => el.classList.remove('pressed'), 160);
 });
 
-async function postApi(payload) {
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
+/* ------------------------------------------------------------------
+   Transport layer: XHR so we get upload progress + real timeouts and
+   can distinguish JSON from non-JSON (HTML error page / redirect).
+------------------------------------------------------------------ */
+function apiError(message, code) {
+  const err = new Error(message);
+  err.code = code || 'REQUEST_FAILED';
+  return err;
+}
+
+function request(payload, opts = {}) {
+  const timeoutMs = Number(opts.timeoutMs) || AUTH_TIMEOUT_MS;
+  const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+
+  return new Promise((resolve, reject) => {
+    let xhr;
+    try {
+      xhr = new XMLHttpRequest();
+    } catch {
+      reject(apiError('This browser cannot send requests.', 'NO_XHR'));
+      return;
+    }
+
+    xhr.open('POST', API_URL, true);
+    xhr.timeout = timeoutMs;
+    xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+
+    if (onProgress) {
+      xhr.upload.onprogress = ev => {
+        if (ev.lengthComputable && ev.total > 0) {
+          onProgress(Math.min(1, ev.loaded / ev.total));
+        }
+      };
+    }
+
+    xhr.onload = () => {
+      const text = typeof xhr.responseText === 'string' ? xhr.responseText : '';
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        reject(apiError(
+          xhr.status >= 400
+            ? 'The gallery service answered with HTTP ' + xhr.status + ' and a non-JSON body.'
+            : 'The gallery service answered with a non-JSON response.',
+          'NON_JSON'
+        ));
+        return;
+      }
+      if (!data || typeof data !== 'object') {
+        reject(apiError('The gallery service returned an unexpected response shape.', 'BAD_SHAPE'));
+        return;
+      }
+      resolve(data);
+    };
+    xhr.onerror = () => reject(apiError('Network error while contacting the gallery service.', 'NETWORK'));
+    xhr.ontimeout = () => reject(apiError('The request timed out before the server answered.', 'TIMEOUT'));
+    xhr.onabort = () => reject(apiError('The request was cancelled.', 'ABORTED'));
+
+    try {
+      xhr.send(JSON.stringify(payload));
+    } catch {
+      reject(apiError('Could not send the request payload.', 'SEND_FAILED'));
+    }
   });
-  return res.json();
+}
+
+function postApi(payload, opts) {
+  return request(payload, opts);
+}
+
+/* Human-readable, non-leaking error text */
+function friendlyError(err, fallback) {
+  const code = err && err.code;
+  if (code === 'TIMEOUT') {
+    return 'The request timed out before the server replied. Very large videos can exceed the timeout — try again on a faster connection or upload the video on its own.';
+  }
+  if (code === 'NON_JSON') {
+    return 'The gallery service returned an unexpected (non-JSON) response. This is usually a temporary backend error or a sign-in redirect — please retry.';
+  }
+  if (code === 'BAD_SHAPE') {
+    return 'The gallery service returned an unexpected response. Please retry.';
+  }
+  if (code === 'NETWORK') {
+    return 'Network error while contacting the gallery service. Check your connection and try again.';
+  }
+  if (err && typeof err.message === 'string' && err.message) return err.message;
+  return fallback || 'Something went wrong. Please try again.';
+}
+
+/* ------------------------------------------------------------------
+   Small helpers
+------------------------------------------------------------------ */
+function isVideoFile(f) {
+  return String((f && f.mimeType) || '').startsWith('video/');
+}
+
+/* Only http(s) URLs are ever assigned to src/href (blocks javascript: data:) */
+function safeUrl(value) {
+  if (typeof value !== 'string' || !value) return '';
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+}
+
+function formatCreatedAt(value) {
+  if (value === null || value === undefined || value === '') return '';
+  let d;
+  if (typeof value === 'number') {
+    d = new Date(value);
+  } else if (typeof value === 'string') {
+    const raw = value.trim();
+    d = new Date(raw);
+    if (Number.isNaN(d.getTime())) d = new Date(raw.replace(' ', 'T'));
+  } else {
+    d = new Date(value);
+  }
+  if (Number.isNaN(d.getTime())) {
+    return typeof value === 'string' ? value.slice(0, 40) : '';
+  }
+  return d.toLocaleString(undefined, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+  });
 }
 
 function setBanner(msg, isInfo = false) {
@@ -322,6 +815,9 @@ function setBanner(msg, isInfo = false) {
   el.className = isInfo ? 'banner info' : 'banner';
 }
 
+/* ------------------------------------------------------------------
+   Entry notice + auth
+------------------------------------------------------------------ */
 $('learnMoreBtn').onclick = () => $('learnMoreBox').classList.toggle('hidden');
 $('continueBtn').onclick = () => { hide('noticeModal'); show('landing'); };
 
@@ -330,27 +826,51 @@ function openAuth(nextMode) {
   $('authErr').classList.add('hidden');
   $('authTitle').textContent = mode === 'register' ? 'Create Gallery' : 'Sign In';
   $('authSubmit').textContent = mode === 'register' ? 'Create Gallery' : 'Sign In';
+  $('authPass').setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
+  $('authPass').value = '';
   hide('landing');
   show('authView');
+  $('authUser').focus();
 }
 
 $('openRegisterBtn').onclick = () => openAuth('register');
 $('openLoginBtn').onclick = () => openAuth('login');
 $('authBack').onclick = () => { hide('authView'); show('landing'); };
 
-$('authSubmit').onclick = async () => {
+/* Password show / hide toggle */
+$('pwToggle').onclick = () => {
+  const input = $('authPass');
+  const btn = $('pwToggle');
+  const reveal = input.type === 'password';
+  input.type = reveal ? 'text' : 'password';
+  btn.textContent = reveal ? 'Hide' : 'Show';
+  btn.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+  btn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+};
+
+function showAuthError(message) {
+  const errEl = $('authErr');
+  errEl.textContent = message;
+  errEl.classList.remove('hidden');
+}
+
+/* Enter-key submission is handled by the form's submit event */
+$('authForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
   const username = $('authUser').value.trim();
   const password = $('authPass').value;
-  const errEl = $('authErr');
-  errEl.classList.add('hidden');
+  $('authErr').classList.add('hidden');
+
+  if (!username) { showAuthError('Please enter a username.'); return; }
+  if (password.length < 4) { showAuthError('Password must be at least 4 characters.'); return; }
 
   setLoading(mode === 'register' ? 'Creating your gallery...' : 'Signing in...');
   try {
-    const data = await postApi({ action: mode, username, password });
+    const data = await postApi({ action: mode, username, password }, { timeoutMs: AUTH_TIMEOUT_MS });
     if (!data.ok) {
       setLoading('');
-      errEl.textContent = data.error || 'Could not complete request.';
-      errEl.classList.remove('hidden');
+      showAuthError(data.error || 'Could not complete request.');
       return;
     }
 
@@ -361,66 +881,284 @@ $('authSubmit').onclick = async () => {
     show('galleryView');
     setLoading('Loading your photos and videos...');
     await loadFiles();
-  } catch {
-    errEl.textContent = 'Network error. Please try again.';
-    errEl.classList.remove('hidden');
+  } catch (err) {
+    showAuthError(friendlyError(err, 'Network error. Please try again.'));
   } finally {
     setLoading('');
   }
-};
+});
 
+/* ------------------------------------------------------------------
+   Gallery loading / filtering / rendering
+------------------------------------------------------------------ */
 async function loadFiles(preserveBanner = false) {
   if (!preserveBanner) setBanner('');
-  const data = await postApi({
-    action: 'list',
-    username: session.username,
-    password: session.password
-  });
+  let data;
+  try {
+    data = await postApi({
+      action: 'list',
+      username: session.username,
+      password: session.password
+    }, { timeoutMs: LIST_TIMEOUT_MS });
+  } catch (err) {
+    setBanner(friendlyError(err, 'Failed to load files.'));
+    return;
+  }
   if (!data.ok) {
     setBanner(data.error || 'Failed to load files.');
     return;
   }
 
-  const grid = $('mediaGrid');
-  grid.innerHTML = '';
+  allFiles = Array.isArray(data.files) ? data.files.filter(f => f && typeof f === 'object') : [];
+  renderGallery();
+}
 
-  for (const f of data.files) {
-    const isVideo = (f.mimeType || '').startsWith('video/');
-    const tile = document.createElement('div');
-    tile.className = 'tile';
-    tile.innerHTML = `
-      <button class="thumb-btn" type="button" title="Open preview">
-        ${isVideo
-          ? `<video muted preload="metadata" src="${f.downloadUrl}"></video><span class="badge">VIDEO</span>`
-          : `<img loading="lazy" src="${f.thumbUrl}" alt="${f.name}" />`}
-      </button>
-      <div class="tile-body">
-        <div class="tile-name">${f.name}</div>
-        <div class="row">
-          <a class="btn ghost" href="${f.downloadUrl}" download="${f.name}" style="flex:1;">Download</a>
-          <button class="danger" type="button">Delete</button>
-        </div>
-      </div>
-    `;
+function updateCounter() {
+  const total = allFiles.length;
+  const shown = visibleFiles.length;
+  const unit = n => (n === 1 ? 'item' : 'items');
+  $('itemCounter').textContent = filterMode === 'all'
+    ? `${total} ${unit(total)}`
+    : `${shown} ${unit(shown)} of ${total}`;
+  bumpCounter();
+}
 
-    tile.querySelector('.thumb-btn').onclick = () => openViewer(f, isVideo);
-
-    tile.querySelector('button.danger').onclick = async () => {
-      setLoading('Deleting file...');
-      try {
-        await postApi({
-          action: 'delete',
-          username: session.username,
-          password: session.password,
-          fileId: f.id
-        });
-        await loadFiles();
-      } finally {
-        setLoading('');
-      }
-    };
-    grid.appendChild(tile);
+/* Replay the counter pop animation without touching its text */
+function bumpCounter() {
+  const el = $('itemCounter');
+  if (!el) return;
+  el.classList.remove('bump');
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => el.classList.add('bump'));
+  } else {
+    el.classList.add('bump');
   }
+}
+
+function applyFilter(next) {
+  filterMode = next;
+  document.querySelectorAll('.tab').forEach(tab => {
+    const active = tab.dataset.filter === filterMode;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  renderGallery();
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => applyFilter(tab.dataset.filter);
+});
+
+$('emptyResetBtn').onclick = () => applyFilter('all');
+
+function renderGallery() {
+  const grid = $('mediaGrid');
+  const emptyCard = $('emptyCard');
+
+  visibleFiles = allFiles.filter(f => {
+    if (filterMode === 'videos') return isVideoFile(f);
+    if (filterMode === 'photos') return !isVideoFile(f);
+    return true;
+  });
+
+  grid.textContent = '';
+  visibleFiles.forEach((f, i) => grid.appendChild(buildTile(f, i)));
+
+  const isEmpty = visibleFiles.length === 0;
+  grid.classList.toggle('hidden', isEmpty);
+  emptyCard.classList.toggle('hidden', !isEmpty);
+
+  if (isEmpty) {
+    if (allFiles.length === 0) {
+      $('emptyTitle').textContent = 'Your gallery is empty';
+      $('emptyText').textContent = 'Upload photos or videos to see them here. Files are stored and served at their original resolution.';
+      hide('emptyResetBtn');
+    } else {
+      const label = filterMode === 'videos' ? 'videos' : 'photos';
+      $('emptyTitle').textContent = `No ${label} in this gallery`;
+      $('emptyText').textContent = `Nothing matches the ${label} filter. ${allFiles.length} other item${allFiles.length === 1 ? '' : 's'} exist in your gallery.`;
+      show('emptyResetBtn');
+    }
+  }
+
+  updateCounter();
+}
+
+/* Tiles are built with DOM APIs + textContent: API strings are never
+   parsed as HTML, which closes the stored-XSS hole of the old template. */
+function buildTile(file, index) {
+  const isVideo = isVideoFile(file);
+  const displayName = typeof file.name === 'string' && file.name ? file.name : 'Untitled';
+
+  const tile = document.createElement('div');
+  tile.className = 'tile';
+  /* Staggered entrance; capped so a big gallery still feels instant */
+  tile.style.animationDelay = Math.min(Number(index) || 0, 12) * 45 + 'ms';
+
+  const thumbBtn = document.createElement('button');
+  thumbBtn.type = 'button';
+  thumbBtn.className = 'thumb-btn';
+  thumbBtn.title = 'Open preview';
+  thumbBtn.setAttribute('aria-label', `Open preview of ${displayName}`);
+
+  if (isVideo) {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'metadata';
+    video.playsInline = true;
+    const src = safeUrl(file.downloadUrl);
+    if (src) video.src = src;
+    thumbBtn.appendChild(video);
+
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = 'VIDEO';
+    thumbBtn.appendChild(badge);
+  } else {
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.alt = displayName;
+    const src = safeUrl(file.thumbUrl) || safeUrl(file.downloadUrl);
+    if (src) img.src = src;
+    thumbBtn.appendChild(img);
+  }
+
+  thumbBtn.onclick = () => openViewer(index);
+
+  const body = document.createElement('div');
+  body.className = 'tile-body';
+
+  const name = document.createElement('div');
+  name.className = 'tile-name';
+  name.textContent = displayName;
+
+  const when = formatCreatedAt(file.createdAt);
+  const date = document.createElement('div');
+  date.className = 'tile-date';
+  date.textContent = when ? `Uploaded ${when}` : 'Upload date unavailable';
+
+  const row = document.createElement('div');
+  row.className = 'row';
+
+  const downloadUrl = safeUrl(file.downloadUrl);
+  const dl = document.createElement('a');
+  dl.className = 'btn ghost';
+  dl.style.flex = '1';
+  dl.textContent = 'Download';
+  if (downloadUrl) {
+    dl.href = downloadUrl;
+    dl.setAttribute('download', displayName);
+    dl.setAttribute('rel', 'noopener noreferrer');
+  } else {
+    dl.href = '#';
+    dl.classList.add('disabled');
+    dl.setAttribute('aria-disabled', 'true');
+    dl.onclick = ev => ev.preventDefault();
+  }
+
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'danger';
+  del.textContent = 'Delete';
+  del.onclick = () => openDeleteConfirm(file, tile, del);
+
+  row.append(dl, del);
+  body.append(name, date, row);
+  tile.append(thumbBtn, body);
+  return tile;
+}
+
+/* ------------------------------------------------------------------
+   Delete confirmation modal (tile is disabled while the request runs)
+------------------------------------------------------------------ */
+function openDeleteConfirm(file, tile, delBtn) {
+  pendingDelete = { file, tile, delBtn };
+  $('deleteTarget').textContent = (typeof file.name === 'string' && file.name) ? file.name : 'this file';
+  show('deleteModal');
+  setTimeout(() => $('deleteCancel').focus(), 30);
+}
+
+function closeDeleteConfirm() {
+  pendingDelete = null;
+  hide('deleteModal');
+}
+
+$('deleteCancel').onclick = closeDeleteConfirm;
+$('deleteModal').addEventListener('click', e => {
+  if (e.target === $('deleteModal')) closeDeleteConfirm();
+});
+
+function setTileBusy(tile, delBtn, busy) {
+  tile.classList.toggle('deleting', busy);
+  if (busy) tile.setAttribute('aria-busy', 'true');
+  else tile.removeAttribute('aria-busy');
+  delBtn.disabled = busy;
+  delBtn.textContent = busy ? 'Deleting...' : 'Delete';
+}
+
+$('deleteConfirm').onclick = async () => {
+  const job = pendingDelete;
+  if (!job) return;
+  closeDeleteConfirm();
+
+  const { file, tile, delBtn } = job;
+  setBanner('');
+  setTileBusy(tile, delBtn, true);
+
+  try {
+    const res = await postApi({
+      action: 'delete',
+      username: session.username,
+      password: session.password,
+      fileId: file.id
+    }, { timeoutMs: DELETE_TIMEOUT_MS });
+
+    if (!res.ok) {
+      setTileBusy(tile, delBtn, false);
+      setBanner(res.error || 'Failed to delete file.');
+      return;
+    }
+
+    await loadFiles(true);
+    setBanner(`Deleted ${(typeof file.name === 'string' && file.name) || 'file'}.`, true);
+  } catch (err) {
+    setTileBusy(tile, delBtn, false);
+    setBanner(friendlyError(err, 'Could not delete the file.'));
+  }
+};
+
+/* ------------------------------------------------------------------
+   Upload: original bytes only (FileReader -> base64, no canvas, no
+   re-encode), photos first, gallery refreshed after every file.
+------------------------------------------------------------------ */
+function setUploadProgress(fraction, label) {
+  const pct = Math.max(0, Math.min(100, Math.round(fraction * 100)));
+  $('progressFill').style.width = pct + '%';
+  $('progressTrack').setAttribute('aria-valuenow', String(pct));
+  $('progressPct').textContent = pct + '%';
+  if (label) $('progressLabel').textContent = label;
+}
+
+function showUploadNotice(message) {
+  const el = $('uploadNotice');
+  if (!message) { el.classList.add('hidden'); el.textContent = ''; return; }
+  el.textContent = message;
+  el.classList.remove('hidden');
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const comma = result.indexOf(',');
+      if (comma === -1) { reject(new Error('Could not read the selected file.')); return; }
+      resolve(result.slice(comma + 1));
+    };
+    reader.onerror = () => reject(new Error('Could not read the selected file.'));
+    reader.onabort = () => reject(new Error('File read was cancelled.'));
+    reader.readAsDataURL(file);
+  });
 }
 
 $('fileInput').onchange = async (e) => {
@@ -439,40 +1177,63 @@ $('fileInput').onchange = async (e) => {
   fileInputEl.disabled = true;
   uploadLabelEl.classList.add('disabled');
 
+  const hasVideo = files.some(f => (f.type || '').startsWith('video/'));
   let uploadedAny = false;
   let stoppedOnError = false;
+
+  show('uploadPanel');
+  setUploadProgress(0, `Preparing ${files.length} file${files.length === 1 ? '' : 's'}...`);
+  if (hasVideo) {
+    showUploadNotice('This selection includes videos. Videos can take a while to upload — from a few minutes up to several minutes depending on file size. Keep this tab open until the upload finishes.');
+  } else {
+    showUploadNotice('');
+  }
 
   try {
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       const kind = (file.type || '').startsWith('video/') ? 'video' : 'photo';
-      setBanner(`Uploading ${kind} ${i + 1} of ${files.length}: ${file.name}...`, true);
+      const position = `Uploading ${kind} ${i + 1} of ${files.length}: ${file.name}`;
 
-      const base64Data = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+      setBanner(position, true);
+      setUploadProgress(i / files.length, position);
+      if (kind === 'video') {
+        showUploadNotice(`Uploading video ${i + 1} of ${files.length}. Videos can take a while — from a few minutes up to several minutes. Keep this tab open until it finishes.`);
+      }
 
-      const res = await postApi({
-        action: 'upload',
-        username: session.username,
-        password: session.password,
-        fileName: file.name,
-        mimeType: file.type,
-        base64Data
-      });
+      try {
+        const base64Data = await readFileAsBase64(file);
+        setUploadProgress((i + 0.1) / files.length, position);
 
-      if (!res.ok) {
-        setBanner(res.code === 'STORAGE_FULL'
-          ? 'Cloud Storage full, try again later'
-          : (res.error || 'Cloud Storage full, try again later'), false);
+        const res = await postApi({
+          action: 'upload',
+          username: session.username,
+          password: session.password,
+          fileName: file.name,
+          mimeType: file.type,
+          base64Data
+        }, {
+          timeoutMs: kind === 'video' ? VIDEO_UPLOAD_TIMEOUT_MS : PHOTO_UPLOAD_TIMEOUT_MS,
+          onProgress: (fraction) => {
+            setUploadProgress((i + 0.1 + 0.9 * fraction) / files.length, position);
+          }
+        });
+
+        if (!res.ok) {
+          setBanner(res.code === 'STORAGE_FULL'
+            ? STORAGE_FULL_MSG
+            : (res.error || STORAGE_FULL_MSG), false);
+          stoppedOnError = true;
+          break;
+        }
+      } catch (err) {
+        setBanner(friendlyError(err, 'Upload failed. Please try again.'), false);
         stoppedOnError = true;
         break;
       }
 
       uploadedAny = true;
+      setUploadProgress((i + 1) / files.length, `Uploaded ${i + 1} of ${files.length}: ${file.name}`);
       await loadFiles(true);
     }
 
@@ -483,10 +1244,14 @@ $('fileInput').onchange = async (e) => {
     fileInputEl.disabled = false;
     uploadLabelEl.classList.remove('disabled');
     fileInputEl.value = '';
+    showUploadNotice('');
+    if (!stoppedOnError) hide('uploadPanel');
   }
 };
 
-/* Lightbox Viewer Logic */
+/* ------------------------------------------------------------------
+   Lightbox: photo zoom/pan + gestures
+------------------------------------------------------------------ */
 function applyZoomTransform() {
   const img = $('viewerImg');
   img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
@@ -499,6 +1264,153 @@ function setZoom(nextZoom) {
   applyZoomTransform();
 }
 
+/* Zoom keeping the given screen point anchored (double-tap, pinch, wheel) */
+function setZoomAt(nextZoom, clientX, clientY) {
+  const target = Math.min(5, Math.max(0.5, nextZoom));
+  if (target <= 1) { zoomScale = target; panX = 0; panY = 0; applyZoomTransform(); return; }
+
+  if (typeof clientX === 'number' && typeof clientY === 'number') {
+    const rect = $('viewerStage').getBoundingClientRect();
+    const px = clientX - (rect.left + rect.width / 2);
+    const py = clientY - (rect.top + rect.height / 2);
+    const ratio = target / zoomScale;
+    panX = px - (px - panX) * ratio;
+    panY = py - (py - panY) * ratio;
+  }
+  zoomScale = target;
+  applyZoomTransform();
+}
+
+function resetPhotoView() {
+  zoomScale = 1; panX = 0; panY = 0;
+  pointers.clear();
+  pinchStartDist = 0;
+  isDragging = false;
+  $('viewerImg').classList.remove('dragging');
+  applyZoomTransform();
+}
+
+function pointerDistance() {
+  const pts = Array.from(pointers.values());
+  if (pts.length < 2) return 0;
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+}
+
+function pointerMidpoint() {
+  const pts = Array.from(pointers.values());
+  if (pts.length < 2) return { x: 0, y: 0 };
+  return { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+}
+
+function toggleZoomAtPoint(clientX, clientY) {
+  if (zoomScale > 1.05) setZoom(1);
+  else setZoomAt(2.5, clientX, clientY);
+}
+
+function handleTap(e) {
+  // Double-tap is touch only; mouse uses dblclick (avoids double zooming)
+  if (e.pointerType === 'mouse') return;
+  const now = Date.now();
+  const near = Math.abs(e.clientX - lastTapX) < 40 && Math.abs(e.clientY - lastTapY) < 40;
+  if (now - lastTapTime < 350 && near) {
+    lastTapTime = 0;
+    toggleZoomAtPoint(e.clientX, e.clientY);
+    return;
+  }
+  lastTapTime = now;
+  lastTapX = e.clientX;
+  lastTapY = e.clientY;
+}
+
+const viewerImg = $('viewerImg');
+
+viewerImg.addEventListener('pointerdown', e => {
+  if (viewerImg.classList.contains('hidden')) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { viewerImg.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+
+  if (pointers.size === 2) {
+    pinchStartDist = pointerDistance();
+    pinchStartZoom = zoomScale;
+    isDragging = false;
+    viewerImg.classList.remove('dragging');
+    return;
+  }
+
+  if (pointers.size === 1) {
+    dragStartX = e.clientX - panX;
+    dragStartY = e.clientY - panY;
+    tapStartX = e.clientX;
+    tapStartY = e.clientY;
+    tapMoved = false;
+  }
+});
+
+viewerImg.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (pointers.size === 2) {
+    if (pinchStartDist > 0) {
+      const dist = pointerDistance();
+      const mid = pointerMidpoint();
+      setZoomAt(pinchStartZoom * (dist / pinchStartDist), mid.x, mid.y);
+    }
+    return;
+  }
+
+  if (pointers.size === 1) {
+    if (Math.abs(e.clientX - tapStartX) > 6 || Math.abs(e.clientY - tapStartY) > 6) tapMoved = true;
+    if (zoomScale <= 1) return;
+    isDragging = true;
+    viewerImg.classList.add('dragging');
+    panX = e.clientX - dragStartX;
+    panY = e.clientY - dragStartY;
+    applyZoomTransform();
+  }
+});
+
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+
+  if (pointers.size < 2) pinchStartDist = 0;
+
+  // A finger left over from a pinch must never register as a double tap
+  if (pointers.size > 0) tapMoved = true;
+
+  if (pointers.size === 0) {
+    if (isDragging) {
+      isDragging = false;
+      viewerImg.classList.remove('dragging');
+    }
+    if (!tapMoved) handleTap(e);
+  }
+}
+
+viewerImg.addEventListener('pointerup', endPointer);
+viewerImg.addEventListener('pointercancel', endPointer);
+
+viewerImg.addEventListener('dblclick', e => {
+  if (viewerImg.classList.contains('hidden')) return;
+  e.preventDefault();
+  toggleZoomAtPoint(e.clientX, e.clientY);
+});
+
+$('viewerStage').addEventListener('wheel', e => {
+  if (viewerImg.classList.contains('hidden')) return;
+  e.preventDefault();
+  const step = e.deltaY < 0 ? 0.25 : -0.25;
+  setZoomAt(zoomScale + step, e.clientX, e.clientY);
+}, { passive: false });
+
+$('zoomInBtn').onclick = () => setZoom(zoomScale + 0.35);
+$('zoomOutBtn').onclick = () => setZoom(zoomScale - 0.35);
+$('zoomResetBtn').onclick = () => setZoom(1);
+
+/* ------------------------------------------------------------------
+   Lightbox: video controls synced to native media events
+------------------------------------------------------------------ */
 function setPlaybackSpeed(speed) {
   const vid = $('viewerVideo');
   vid.playbackRate = speed;
@@ -509,10 +1421,66 @@ function setPlaybackSpeed(speed) {
   });
 }
 
-function openViewer(file, isVideo) {
-  $('viewerTitle').textContent = file.name;
-  $('viewerDownload').href = file.downloadUrl;
-  $('viewerDownload').setAttribute('download', file.name);
+function syncPlayPause() {
+  const vid = $('viewerVideo');
+  const btn = $('playPauseBtn');
+  const paused = vid.paused || vid.ended;
+  btn.textContent = paused ? 'Play' : 'Pause';
+  btn.setAttribute('aria-label', paused ? 'Play video' : 'Pause video');
+}
+
+['play', 'playing', 'pause', 'ended', 'emptied', 'loadedmetadata', 'waiting'].forEach(evt => {
+  $('viewerVideo').addEventListener(evt, syncPlayPause);
+});
+
+$('playPauseBtn').onclick = () => {
+  const vid = $('viewerVideo');
+  if (vid.paused || vid.ended) vid.play().catch(() => syncPlayPause());
+  else vid.pause();
+  syncPlayPause();
+};
+
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.onclick = () => setPlaybackSpeed(Number(btn.dataset.speed));
+});
+
+/* ------------------------------------------------------------------
+   Lightbox: open / navigate / close
+------------------------------------------------------------------ */
+function stopVideo() {
+  const vid = $('viewerVideo');
+  try { vid.pause(); } catch { /* ignore */ }
+  vid.removeAttribute('src');
+  try { vid.load(); } catch { /* ignore */ }
+  syncPlayPause();
+}
+
+function renderViewer() {
+  const file = visibleFiles[viewerIndex];
+  if (!file) return;
+
+  const isVideo = isVideoFile(file);
+  const displayName = typeof file.name === 'string' && file.name ? file.name : 'Preview';
+  const suffix = visibleFiles.length > 1 ? ` (${viewerIndex + 1} of ${visibleFiles.length})` : '';
+  $('viewerTitle').textContent = displayName + suffix;
+
+  const when = formatCreatedAt(file.createdAt);
+  $('viewerMeta').textContent = when ? `Uploaded ${when}` : '';
+
+  const dl = $('viewerDownload');
+  const downloadUrl = safeUrl(file.downloadUrl);
+  if (downloadUrl) {
+    dl.href = downloadUrl;
+    dl.setAttribute('download', displayName);
+    dl.classList.remove('disabled');
+  } else {
+    dl.href = '#';
+    dl.classList.add('disabled');
+  }
+
+  const multiple = visibleFiles.length > 1;
+  $('viewerPrev').classList.toggle('hidden', !multiple);
+  $('viewerNext').classList.toggle('hidden', !multiple);
 
   const img = $('viewerImg');
   const vid = $('viewerVideo');
@@ -522,87 +1490,100 @@ function openViewer(file, isVideo) {
     show('videoControls');
     hide('viewerImg');
     show('viewerVideo');
-    vid.src = file.downloadUrl;
+    resetPhotoView();
+    const src = safeUrl(file.downloadUrl);
+    if (src) vid.src = src;
     setPlaybackSpeed(1);
-    vid.play().catch(() => {});
-    $('playPauseBtn').textContent = 'Pause';
+    syncPlayPause();
+    vid.play().catch(() => syncPlayPause());
   } else {
     hide('videoControls');
     show('photoControls');
-    hide('viewerVideo');
-    vid.pause();
-    vid.removeAttribute('src');
+    stopVideo();
     show('viewerImg');
-    img.src = file.viewUrl || file.thumbUrl;
-    zoomScale = 1; panX = 0; panY = 0;
-    applyZoomTransform();
+    hide('viewerVideo');
+    img.src = safeUrl(file.viewUrl) || safeUrl(file.thumbUrl) || safeUrl(file.downloadUrl);
+    resetPhotoView();
   }
 
   show('viewerModal');
 }
 
-$('viewerClose').onclick = () => {
-  const vid = $('viewerVideo');
-  vid.pause();
-  vid.removeAttribute('src');
+function openViewer(index) {
+  if (!visibleFiles.length) return;
+  viewerIndex = ((index % visibleFiles.length) + visibleFiles.length) % visibleFiles.length;
+  renderViewer();
+}
+
+function stepViewer(delta) {
+  if (visibleFiles.length < 2) return;
+  viewerIndex = ((viewerIndex + delta) % visibleFiles.length + visibleFiles.length) % visibleFiles.length;
+  renderViewer();
+}
+
+function closeViewer() {
+  stopVideo();
   hide('viewerModal');
-};
+  $('viewerImg').removeAttribute('src');
+}
 
-$('zoomInBtn').onclick = () => setZoom(zoomScale + 0.35);
-$('zoomOutBtn').onclick = () => setZoom(zoomScale - 0.35);
-$('zoomResetBtn').onclick = () => setZoom(1);
+$('viewerClose').onclick = closeViewer;
+$('viewerPrev').onclick = () => stepViewer(-1);
+$('viewerNext').onclick = () => stepViewer(1);
 
-$('viewerStage').addEventListener('wheel', e => {
-  if ($('viewerImg').classList.contains('hidden')) return;
-  e.preventDefault();
-  setZoom(zoomScale + (e.deltaY < 0 ? 0.25 : -0.25));
-}, { passive: false });
-
-$('viewerImg').addEventListener('pointerdown', e => {
-  if (zoomScale <= 1) return;
-  isDragging = true;
-  dragStartX = e.clientX - panX;
-  dragStartY = e.clientY - panY;
-  $('viewerImg').classList.add('dragging');
-  $('viewerImg').setPointerCapture(e.pointerId);
-});
-
-$('viewerImg').addEventListener('pointermove', e => {
-  if (!isDragging) return;
-  panX = e.clientX - dragStartX;
-  panY = e.clientY - dragStartY;
-  applyZoomTransform();
-});
-
-$('viewerImg').addEventListener('pointerup', () => {
-  isDragging = false;
-  $('viewerImg').classList.remove('dragging');
-});
-
-$('playPauseBtn').onclick = () => {
-  const vid = $('viewerVideo');
-  if (vid.paused) {
-    vid.play().catch(() => {});
-    $('playPauseBtn').textContent = 'Pause';
-  } else {
-    vid.pause();
-    $('playPauseBtn').textContent = 'Play';
+/* ------------------------------------------------------------------
+   Keyboard: Escape closes the top overlay, arrows navigate the lightbox
+------------------------------------------------------------------ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (!$('deleteModal').classList.contains('hidden')) {
+      e.preventDefault();
+      closeDeleteConfirm();
+      return;
+    }
+    if (!$('viewerModal').classList.contains('hidden')) {
+      e.preventDefault();
+      closeViewer();
+      return;
+    }
+    return;
   }
-};
 
-document.querySelectorAll('.speed-btn').forEach(btn => {
-  btn.onclick = () => setPlaybackSpeed(Number(btn.dataset.speed));
+  if ($('viewerModal').classList.contains('hidden')) return;
+
+  if (e.key === 'ArrowLeft') { e.preventDefault(); stepViewer(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); stepViewer(1); }
 });
 
+/* ------------------------------------------------------------------
+   Sign out
+------------------------------------------------------------------ */
 $('logoutBtn').onclick = () => {
   setLoading('Signing out...');
   setTimeout(() => {
     session = null;
+    allFiles = [];
+    visibleFiles = [];
+    viewerIndex = -1;
+    filterMode = 'all';
+    document.querySelectorAll('.tab').forEach(tab => {
+      const active = tab.dataset.filter === 'all';
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    $('mediaGrid').textContent = '';
+    $('uploadPanel').classList.add('hidden');
+    showUploadNotice('');
+    setBanner('');
+    closeViewer();
     hide('galleryView');
     show('landing');
     setLoading('');
   }, 250);
 };
+
+/* Initial state: notice modal is visible, so the page must not scroll */
+syncScrollLock();
 </script>
 </body>
 </html>
