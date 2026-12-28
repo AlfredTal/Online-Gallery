@@ -68,9 +68,9 @@
   button.active-speed {
     background: var(--accent); color: #08101d;
   }
-  button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  button:disabled, .btn.disabled { opacity: .55; cursor: not-allowed; transform: none; pointer-events: none; }
 
-  /* Full-Screen Loading Overlay (Login / Sign In / Sync) */
+  /* Full-Screen Loading Overlay */
   .loading-screen {
     position: fixed; inset: 0;
     background: rgba(12, 13, 18, .88);
@@ -369,8 +369,8 @@ $('authSubmit').onclick = async () => {
   }
 };
 
-async function loadFiles() {
-  setBanner('');
+async function loadFiles(preserveBanner = false) {
+  if (!preserveBanner) setBanner('');
   const data = await postApi({
     action: 'list',
     username: session.username,
@@ -424,39 +424,66 @@ async function loadFiles() {
 }
 
 $('fileInput').onchange = async (e) => {
-  const files = Array.from(e.target.files || []);
-  if (!files.length) return;
+  const rawFiles = Array.from(e.target.files || []);
+  if (!rawFiles.length) return;
 
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    setBanner(`Uploading ${i + 1} of ${files.length}: ${file.name}...`, true);
+  // Upload photos (image/*) first, then videos (video/*)
+  const files = rawFiles.sort((a, b) => {
+    const aIsPhoto = (a.type || '').startsWith('image/') ? 0 : 1;
+    const bIsPhoto = (b.type || '').startsWith('image/') ? 0 : 1;
+    return aIsPhoto - bIsPhoto;
+  });
 
-    const base64Data = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(',')[1]);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+  const fileInputEl = e.target;
+  const uploadLabelEl = $('uploadLabel');
+  fileInputEl.disabled = true;
+  uploadLabelEl.classList.add('disabled');
 
-    const res = await postApi({
-      action: 'upload',
-      username: session.username,
-      password: session.password,
-      fileName: file.name,
-      mimeType: file.type,
-      base64Data
-    });
+  let uploadedAny = false;
+  let stoppedOnError = false;
 
-    if (!res.ok) {
-      setBanner(res.code === 'STORAGE_FULL'
-        ? 'Cloud Storage full, try again later'
-        : (res.error || 'Cloud Storage full, try again later'), false);
-      break;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const kind = (file.type || '').startsWith('video/') ? 'video' : 'photo';
+      setBanner(`Uploading ${kind} ${i + 1} of ${files.length}: ${file.name}...`, true);
+
+      const base64Data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const res = await postApi({
+        action: 'upload',
+        username: session.username,
+        password: session.password,
+        fileName: file.name,
+        mimeType: file.type,
+        base64Data
+      });
+
+      if (!res.ok) {
+        setBanner(res.code === 'STORAGE_FULL'
+          ? 'Cloud Storage full, try again later'
+          : (res.error || 'Cloud Storage full, try again later'), false);
+        stoppedOnError = true;
+        break;
+      }
+
+      uploadedAny = true;
+      await loadFiles(true);
     }
-  }
 
-  e.target.value = '';
-  await loadFiles();
+    if (uploadedAny && !stoppedOnError) {
+      setBanner(`Uploaded ${files.length} file${files.length === 1 ? '' : 's'}.`, true);
+    }
+  } finally {
+    fileInputEl.disabled = false;
+    uploadLabelEl.classList.remove('disabled');
+    fileInputEl.value = '';
+  }
 };
 
 /* Lightbox Viewer Logic */
